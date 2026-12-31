@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Year Countdown</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@200;400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(ellipse at 50% 120%, #3b2468 0%, transparent 60%),
+      radial-gradient(ellipse at 50% -20%, #14285a 0%, transparent 55%),
+      #04050d;
+    color: #fff; font-family: Outfit, system-ui, sans-serif; text-align: center;
+  }
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; padding: 20px; width: 100%; }
+  h1 {
+    font-size: clamp(.85rem, 3vw, 1.2rem); font-weight: 400;
+    letter-spacing: .45em; text-indent: .45em; text-transform: uppercase;
+    color: #e9c98a; margin-bottom: 1.5rem;
+  }
+  #timer {
+    font-size: clamp(3.5rem, 17vw, 12rem); font-weight: 200; line-height: 1;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    filter: drop-shadow(0 0 30px rgba(233,201,138,.35));
+  }
+  #timer span {
+    background: linear-gradient(180deg, #fff 30%, #e9c98a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #timer .colon { display: inline-block; margin: 0 .08em; transform: translateY(-.06em); animation: blink 1s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  body { touch-action: manipulation; user-select: none; }
+  body.done main { margin-bottom: 30vh; }
+  #greeting { display: none; position: relative; }
+  #controls { position: fixed; top: 14px; right: 14px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #sound, #pick {
+    cursor: pointer; font-family: Outfit, system-ui, sans-serif; font-size: .85rem; color: #ffe7a8; padding: 8px 16px;
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,231,168,.4); border-radius: 99px;
+  }
+  body.done #greeting { display: block; }
+  body.done h1 { display: none; }
+  .script, .year {
+    background: linear-gradient(100deg, #c9933b 20%, #ffe7a8 40%, #fffdf3 50%, #ffe7a8 60%, #c9933b 80%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 4s linear infinite;
+  }
+  .script { display: block; font-family: "Great Vibes", cursive; font-size: clamp(3rem, 12vw, 8.5rem); line-height: 1.15; padding: .3em .2em; margin: -.3em 0; }
+  .year { display: block; font-size: clamp(3.5rem, 13vw, 9rem); font-weight: 600; letter-spacing: .14em; text-indent: .14em; line-height: 1.1; }
+  #greeting > div { filter: drop-shadow(0 0 22px rgba(255,196,90,.45)); animation: pop 1.4s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) translateY(30px); } }
+  .burst { position: absolute; width: clamp(55px, 11vw, 120px); aspect-ratio: 1; overflow: visible; animation: burst 2.2s ease-out infinite both; }
+  @keyframes burst { 0% { transform: scale(.1) rotate(0); opacity: 0; } 25% { opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1.1) rotate(20deg); opacity: 0; } }
+
+  #moon {
+    position: fixed; top: 4vh; left: 4vw; width: clamp(40px, 7vw, 80px); aspect-ratio: 1; border-radius: 50%;
+    box-shadow: inset -14px 6px 0 0 #fff1c9; transform: rotate(-12deg);
+    filter: drop-shadow(0 0 18px rgba(255,233,170,.55));
+  }
+  main::before { /* soft shade so the words stay readable over fireworks */
+    content: ""; position: absolute; inset: -12% 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(4,5,13,.6), transparent);
+  }
+  #kicker { font-family: "Great Vibes", cursive; font-size: clamp(1.6rem, 5vw, 2.8rem); color: #cfc4ee; margin-bottom: .4rem; }
+  #bar { width: min(60vw, 420px); height: 3px; margin: 2rem auto 0; border-radius: 9px; background: rgba(255,255,255,.12); }
+  #fill { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #8c6ad9, #ffe7a8); box-shadow: 0 0 12px #ffd98a; }
+  .wish { display: block; margin-top: 1rem; font-size: clamp(.75rem, 2.6vw, 1.15rem); letter-spacing: .28em; text-transform: uppercase; color: #e9e2ff; text-shadow: 0 0 12px #000; }
+  body.done #kicker, body.done #bar, body.done h1 { display: none; }
+  body.final #kicker, body.final #bar, body.final .colon, body.final #timer .colon, body.final #h, body.final #m { display: none; }
+  body.final #s { display: inline-block; font-size: 2.2em; font-weight: 400; animation: beat 1s ease-out infinite; }
+  @keyframes beat { from { transform: scale(1.25); } 40% { transform: scale(1); } }
+  #sound { backdrop-filter: blur(8px); }
+  h1 { display: none; }
+  @media (max-width: 600px) { .wish { letter-spacing: .1em; font-size: .7rem; } .burst { width: 46px; } }
+  #letter {
+    position: fixed; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 3s;
+    background: rgba(4,5,13,.55);
+    -webkit-mask-image: linear-gradient(transparent 3%, #000 20%); mask-image: linear-gradient(transparent 3%, #000 20%);
+  }
+  #paper {
+    position: absolute; top: 0; left: 0; right: 0; margin: auto; width: min(640px, 88vw); will-change: transform;
+    font-family: Outfit, system-ui, sans-serif; font-size: clamp(1.15rem, 4.6vw, 1.5rem); line-height: 1.75;
+    color: #fff6e0; text-align: center; text-shadow: 0 2px 8px #000;
+  }
+  #paper p { margin-bottom: 1.6em; }
+  #paper p:last-child { color: #ffd98a; font-weight: 600; }
+  main, #sky, #city { transition: opacity 2s, transform 3s ease-in-out; }
+  body.reading #letter { opacity: 1; }
+  #controls { transition: opacity 1s; }
+  body.reading #controls { opacity: 0; pointer-events: none; }
+  body.reading main { opacity: 0; }
+  body.reading #sky { opacity: .4; }
+  body.reading #city { transform: translateY(16vh); }
+  #paper h2 { font-family: "Great Vibes", cursive; font-weight: 400; font-size: 2.3em; color: #ffb3cd; text-shadow: 0 0 18px #ff5c95; margin-bottom: .8em; }
+  #paper h2::after, #paper p:not(:last-child)::after {
+    content: "───  \2665\FE0E  ───"; display: block; white-space: pre; color: #ff8fb4; opacity: .75;
+    font: .8em/1 serif; margin-top: 1.4em; text-shadow: 0 0 10px #ff5c95;
+  }
+  #paper p:last-child { font-size: 1.1em; text-shadow: 0 0 16px #ff7aa8, 0 2px 8px #000; }
+  #letter { background: radial-gradient(ellipse at 50% 45%, rgba(70,14,48,.72), rgba(8,4,16,.66) 75%); }
+  #love { opacity: 0; transition: opacity 3s; pointer-events: none; }
+  body.reading #love { opacity: 1; }
+  /* Countdown sky: Aqua Splash (#85CED1), Pantone Color of the Year 2027 */
+  #aqua { position: fixed; inset: 0; background: linear-gradient(#0b2f3a 0%, #1c5c66 35%, #47999f 70%, #85ced1 100%); transition: opacity 2.5s; }
+  #zodiac { transition: opacity 2s; }
+  body.done #aqua, body.done #zodiac { opacity: 0; }
+  body:not(.done) #timer span { background: linear-gradient(#fff 45%, #fff3cf); -webkit-background-clip: text; background-clip: text; }
+  body:not(.done) #timer { filter: drop-shadow(0 3px 14px rgba(3,30,38,.6)); }
+  body:not(.done) #kicker { color: #fff; text-shadow: 0 2px 10px rgba(3,30,38,.8); }
+  body:not(.done) main::before { background: radial-gradient(closest-side, rgba(4,30,40,.45), transparent); }
+</style>
+</head>
+<body>
+<div id="aqua"></div>
+<canvas id="stars"></canvas>
+<canvas id="zodiac"></canvas>
+<div id="moon"></div>
+<canvas id="sky"></canvas>
+<div id="letter"><div id="paper">
+  <h2>For you, my love</h2>
+  <p>Before the year ends, I want to say thank you for being my everything. lav, You've made my life filled with happiness and love that I'll forever cherish. I really appreciate how you helped me when I was at my lowest. I hope you know how grateful and lucky I am to have you.</p>
+  <p>You bring so much light into my life because you are making me feel loved in many ways. Only God knows how much I appreciate your efforts and your love for me. Thank you for staying even through our ups and downs.</p>
+  <p>Remember, I am always here whenever you feel like you're at your lowest. You'll always have me as your biggest supporter and as someone who is always proud of you in everything you do.</p>
+  <p>celebrating my first new year with you, my love! i hope this is just the beginning of many more years we’ll get to welcome together. here’s to more memories, more chikahan, more tawanan, and of course, more loveee!</p>
+  <p>sana this year brings us an even healthier relationship, more understanding, patience, and countless reasons to keep choosing each other every day. i hope we get to welcome many more years side by side, my love. here’s to more new years with youuu!</p>
+  <p>I don’t say this enough, but I appreciate you deeply. Not just for the big moments, but for the small, almost invisible ones. For the times you listened when words were heavy. For the presence you gave when everything else felt uncertain. You may not know how much that mattered, but it did. More than I can explain.</p>
+  <p>This year wasn’t easy. There were days that felt longer than they should have, nights filled with thoughts that wouldn’t rest, and moments when hope felt fragile. Somehow, knowing you existed in my life made things feel a little less lonely.</p>
+  <p>Even if we didn’t talk every day, even if distance or silence grew between us, your place never disappeared. If I was quiet at times, please know it wasn’t because I didn’t care. Sometimes, caring is so deep it becomes hard to speak without breaking. Still, I carry gratitude for you in ways words can’t fully hold.</p>
+  <p>As the new year begins, I hope it treats you gently. I hope you find peace where there was once pain, warmth where there was cold, and reasons to smile even on ordinary days. I hope life gives back even a fraction of what you give to others.</p>
+  <p>Thank you for being you. Thank you for existing in my life, even if our paths change, even if time moves us in different directions. You will always matter to me.</p>
+  <p>May the new year be kinder to your heart. You deserve that and so much more.</p>
+  <p>I always love you,<wbr>lav,<wbr>mahal,<wbr>hoy,<wbr>babae,<wbr>teh,<wbr>boi,<wbr>yah,<wbr>asawa ko I labyuuu..</p>
+</div></div>
+<canvas id="love"></canvas>
+<canvas id="city"></canvas>
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
+<main>
+  <h1 id="title"></h1>
+  <p id="kicker"></p>
+  <div id="greeting">
+    <div><span class="script">Happy New Year</span><span class="year" id="year"></span><span class="wish">Wishing you love, joy and good luck</span></div>
+  </div>
+  <div id="timer"><span id="h">00</span><span class="colon">:</span><span id="m">00</span><span class="colon">:</span><span id="s">00</span></div>
+  <div id="bar"><i id="fill"></i></div>
+</main>
+
+<script>
+// ---------- Countdown ----------
+const $ = id => document.getElementById(id);
+const now = new Date();
+// On January 1 we celebrate; any other day we count down to the next one
+const isNewYearsDay = now.getMonth() === 0 && now.getDate() === 1;
+const year = isNewYearsDay ? now.getFullYear() : now.getFullYear() + 1;
+let target = new Date(year, 0, 1); // midnight, your device's local time
+let celebrating = false;
+
+$("title").textContent = "Countdown to " + year;
+
+function tick() {
+  const diff = target - new Date();
+  if (diff <= 0) {
+    $("year").textContent = year + "!";
+    $("timer").style.display = "none";
+    document.body.classList.add("done");
+    if (!riseStart) riseStart = performance.now();
+    celebrating = true;
+    return;
+  }
+  const t = Math.ceil(diff / 1000);
+  const pad = n => String(n).padStart(2, "0");
+  $("h").textContent = pad(Math.floor(t / 3600));
+  $("m").textContent = pad(Math.floor(t / 60) % 60);
+  $("s").textContent = pad(t % 60);
+}
+$("kicker").textContent = "Goodbye " + (year - 1) + ", hello " + year;
+const DAY = 86400000;
+function extras() {
+  const left = target - Date.now();
+  $("fill").style.width = Math.min(100, Math.max(0, 100 - left / DAY * 100)) + "%"; // the last 24 hours
+  document.body.classList.toggle("final", !celebrating && left > 0 && left <= 10000);
+}
+extras();
+setInterval(extras, 100);
+
+tick();
+setInterval(tick, 250);
+
+// ---------- Twinkling stars and shooting stars ----------
+const sc = $("stars"), st = sc.getContext("2d");
+let starList = [], glints = [], shooting = null;
+const galaxy = document.createElement("canvas");
+function buildStars() {
+  sc.width = innerWidth;
+  sc.height = innerHeight;
+  starList = Array.from({ length: Math.min(900, innerWidth * innerHeight / 900) }, () => ({
+    x: Math.random() * sc.width, y: Math.pow(Math.random(), 1.25) * sc.height * .95,
+    r: Math.random() < .95 ? Math.random() * 1.4 + .4 : Math.random() * 1.2 + 1.8, phase: Math.random() * 6.3, speed: Math.random() * 2 + .5
+  }));
+
+  // bright stars with a cross-shaped glint
+  glints = Array.from({ length: sc.width < 600 ? 18 : 34 }, () => ({
+    x: Math.random() * sc.width, y: Math.random() * sc.height * .9,
+    r: Math.random() * 5 + 4, phase: Math.random() * 6.3, speed: Math.random() * 1.5 + .6,
+    color: ["255,255,255", "255,236,180", "200,235,255", "255,205,225"][Math.floor(Math.random() * 4)]
+  }));
+
+  // a soft milky way, painted once
+  galaxy.width = sc.width;
+  galaxy.height = sc.height;
+  const g = galaxy.getContext("2d");
+  const length = Math.hypot(sc.width, sc.height), thick = Math.min(sc.width, sc.height) * .18;
+  const bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+  g.translate(sc.width / 2, sc.height / 2);
+  g.rotate(-Math.atan2(sc.height, sc.width) * .75);
+  for (let i = 0; i < 45; i++) { // misty clouds
+    const x = (Math.random() - .5) * length, y = bell() * thick, r = thick * (.4 + Math.random() * .8);
+    const cloud = g.createRadialGradient(x, y, 0, x, y, r);
+    cloud.addColorStop(0, `rgba(${Math.random() < .5 ? "175,225,255" : "225,200,255"},.055)`);
+    cloud.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = cloud;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 1600; i++) { // star dust
+    g.fillStyle = `rgba(255,255,255,${Math.random() * .55})`;
+    g.fillRect((Math.random() - .5) * length, bell() * thick * 1.4, 1, 1);
+  }
+}
+addEventListener("resize", buildStars);
+buildStars();
+(function drawStars(time = 0) {
+  st.clearRect(0, 0, sc.width, sc.height);
+  st.drawImage(galaxy, 0, 0);
+  for (const v of glints) {
+    const a = .55 + .45 * Math.sin(time / 1000 * v.speed + v.phase), r = v.r * (.7 + .3 * a);
+    st.fillStyle = `rgba(${v.color},${a * .18})`;
+    st.beginPath(); st.arc(v.x, v.y, r * .8, 0, Math.PI * 2); st.fill();
+    st.fillStyle = `rgba(${v.color},${a})`;
+    st.beginPath();
+    st.moveTo(v.x, v.y - r * 1.5);
+    for (const [x, y] of [[r, 0], [0, r * 1.5], [-r, 0], [0, -r * 1.5]])
+      st.quadraticCurveTo(v.x, v.y, v.x + x, v.y + y);
+    st.fill();
+  }
+  for (const v of starList) {
+    st.fillStyle = `rgba(230,235,255,${.6 + .4 * Math.sin(time / 1000 * v.speed + v.phase)})`;
+    st.fillRect(v.x, v.y, v.r, v.r);
+  }
+  if (!shooting && Math.random() < .012)
+    shooting = { x: Math.random() * sc.width, y: Math.random() * sc.height * .3, life: 1 };
+  if (shooting) {
+    const { x, y, life } = shooting;
+    const g = st.createLinearGradient(x, y, x - 90, y - 35);
+    g.addColorStop(0, `rgba(255,255,255,${life})`);
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    st.strokeStyle = g;
+    st.lineWidth = 1.5;
+    st.beginPath(); st.moveTo(x, y); st.lineTo(x - 90, y - 35); st.stroke();
+    shooting.x += 9; shooting.y += 3.5; shooting.life -= .018;
+    if (shooting.life <= 0) shooting = null;
+  }
+  requestAnimationFrame(drawStars);
+})();
+
+// ---------- The letter ----------
+const WORDS_PER_SECOND = 3; // lower = slower scrolling
+const LETTER_DELAY = 8;       // seconds of fireworks before the letter rises
+const paper = $("paper");
+let letterWait = 0, letterY = null, endHold = 0, letterDone = false, holding = false, previous = 0;
+addEventListener("pointerdown", () => holding = true); // press and hold to pause
+["pointerup", "pointercancel"].forEach(n => addEventListener(n, () => holding = false));
+
+function moveLetter(time) {
+  const dt = Math.min((time - previous) / 1000 || 0, .1);
+  previous = time;
+  requestAnimationFrame(moveLetter);
+  if (!celebrating || letterDone || (letterWait += dt) < LETTER_DELAY) return;
+  if (letterY === null) letterY = innerHeight * .74; // starts hidden behind the buildings
+  document.body.classList.add("reading");
+
+  const height = paper.offsetHeight;
+  const duration = paper.textContent.trim().split(/\s+/).length / WORDS_PER_SECOND;
+  const stop = innerHeight * .55 - height; // where the last line comes to rest
+  if (!holding) {
+    if (letterY > stop) letterY -= (height / duration) * dt;
+    else if ((endHold += dt) > 10) { // let her finish, then fade away slowly
+      letterDone = true;
+      document.body.classList.remove("reading");
+    }
+  }
+  paper.style.transform = `translateY(${letterY}px)`;
+}
+requestAnimationFrame(moveLetter);
+
+// ---------- Taurus and Pisces (countdown only) ----------
+const zc = $("zodiac"), zx = zc.getContext("2d");
+const TAURUS = {
+  name: "Taurus",
+  stars: [[469,159],[741,346],[777,420],[407,303],[699,405],[873,477],[1040,519],[1058,535],[865,608],[1009,713]],
+  lines: [[0,1,2],[3,4,2,5,6,8],[7,9]]
+};
+const PISCES = {
+  name: "Pisces",
+  stars: [[455,263],[413,323],[435,388],[339,585],[255,714],[150,852],[274,794],[337,785],[483,754],[561,762],
+          [831,776],[940,799],[1010,778],[1070,839],[1018,888],[933,880],[1143,823],[447,462],[207,845]],
+  lines: [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,11],[13,16]]
+};
+function sizeZodiac() { zc.width = innerWidth; zc.height = innerHeight; }
+addEventListener("resize", sizeZodiac);
+sizeZodiac();
+
+function constellation(c, left, top, width, height, t) {
+  const xs = c.stars.map(p => p[0]), ys = c.stars.map(p => p[1]);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  const w = Math.max(...xs) - minX, h = Math.max(...ys) - minY;
+  const k = Math.min(width / w, height / h); // keep the true shape
+  const pts = c.stars.map(([x, y]) => [left + (width - w * k) / 2 + (x - minX) * k,
+                                       top + (height - h * k) / 2 + (y - minY) * k]);
+  zx.strokeStyle = "rgba(255,255,255,.55)";
+  zx.lineWidth = 1.2;
+  for (const path of c.lines) {
+    zx.beginPath();
+    path.forEach((i, n) => zx[n ? "lineTo" : "moveTo"](...pts[i]));
+    zx.stroke();
+  }
+  pts.forEach(([x, y], i) => {
+    const r = 2.6 + Math.sin(t * 2 + i * 1.7) * .9;
+    zx.shadowColor = "#fff1b8";
+    zx.shadowBlur = 14;
+    zx.fillStyle = "#fffdf0";
+    zx.beginPath(); zx.arc(x, y, r, 0, Math.PI * 2); zx.fill();
+    zx.shadowBlur = 0;
+  });
+  zx.fillStyle = "rgba(255,255,255,.85)";
+  zx.font = "400 13px Outfit, sans-serif";
+  zx.textAlign = "center";
+  zx.fillText(c.name.toUpperCase().split("").join(" "), left + width / 2, top + height + 22);
+}
+
+(function drawZodiac(time = 0) {
+  requestAnimationFrame(drawZodiac);
+  zx.clearRect(0, 0, zc.width, zc.height);
+  const W = zc.width, H = zc.height, t = time / 1000;
+  if (W < H) { // phone held upright: one above the clock, one below
+    constellation(TAURUS, W * .12, H * .14, W * .76, H * .19, t);
+    constellation(PISCES, W * .1, H * .68, W * .8, H * .2, t);
+  } else {     // wide screen: opposite corners
+    constellation(TAURUS, W * .06, H * .07, W * .27, H * .24, t);
+    constellation(PISCES, W * .64, H * .69, W * .31, H * .23, t);
+  }
+})();
+
+// ---------- Sound ----------
+const BOOM_VOLUME = .85; // fireworks: 0 silent, 1 loudest
+const SONG_VOLUME = .3;  // your song stays soft under them
+let audio, boomBus, noise;
+let soundOn = false, lastDing = 0, songStarted = false;
+const song = $("song"); // plays song.mp3 from the same folder
+song.volume = SONG_VOLUME;
+
+function setupAudio() {
+  if (audio) return;
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  const limiter = audio.createDynamicsCompressor(); // prevents crackling when booms overlap
+  limiter.connect(audio.destination);
+  boomBus = audio.createGain();
+  boomBus.gain.value = BOOM_VOLUME;
+  boomBus.connect(limiter);
+  // echo off the buildings
+  const delay = audio.createDelay(), feedback = audio.createGain(), muffle = audio.createBiquadFilter();
+  delay.delayTime.value = .27;
+  feedback.gain.value = .3;
+  muffle.type = "lowpass";
+  muffle.frequency.value = 900;
+  boomBus.connect(delay);
+  delay.connect(muffle).connect(feedback).connect(delay);
+  feedback.connect(limiter);
+
+  noise = audio.createBuffer(1, audio.sampleRate * 2.5, audio.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+}
+
+function burstNoise(start, length, volume, type, from, to) {
+  const src = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  src.buffer = noise;
+  filter.type = type;
+  filter.frequency.setValueAtTime(from, start);
+  filter.frequency.exponentialRampToValueAtTime(to, start + length);
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+  src.connect(filter).connect(gain).connect(boomBus);
+  src.start(start, Math.random() * (2.5 - length), length);
+}
+
+function tone(from, to, start, length, volume, out) {
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.frequency.setValueAtTime(from, start);
+  osc.frequency.exponentialRampToValueAtTime(to, start + length);
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+  osc.connect(gain).connect(out);
+  osc.start(start);
+  osc.stop(start + length);
+}
+
+function boomSound() {
+  if (!soundOn) return;
+  const t = audio.currentTime;
+  burstNoise(t, .09, .9, "highpass", 1200, 800);    // sharp crack
+  tone(rand(80, 120), 30, t, .9, .9, boomBus);      // chest thump
+  burstNoise(t, .5, .8, "lowpass", 3000, 300);      // blast
+  burstNoise(t + .05, 2, .5, "lowpass", 500, 60);   // rolling rumble
+  if (Math.random() < .6)                           // falling crackle
+    for (let i = 0; i < 40; i++)
+      burstNoise(t + rand(.35, 1.6), rand(.008, .025), rand(.08, .3), "highpass", 2500, 4000);
+}
+
+function ding(last) {
+  const t = audio.currentTime, pitch = last ? 1568 : 1047;
+  tone(pitch, pitch, t, .8, .3, audio.destination);
+  tone(pitch * 2.76, pitch * 2.76, t, .25, .08, audio.destination); // bell shimmer
+}
+
+setInterval(() => {
+  if (!soundOn) return;
+  const left = Math.ceil((target - Date.now()) / 1000);
+  if (left > 0 && left <= 10 && left !== lastDing) {
+    lastDing = left;
+    ding(left === 1);
+  }
+  // the song starts by itself when the new year arrives
+  if (celebrating && !songStarted) {
+    songStarted = true;
+    song.muted = false;
+    song.currentTime = 0;
+    song.play().catch(() => songStarted = false);
+  }
+}, 50);
+
+// Sound starts by itself where the browser allows it. Where it doesn't,
+// the first touch, click or key press anywhere switches it on (no button).
+function startSound() {
+  setupAudio();
+  audio.resume().then(() => soundOn = audio.state === "running");
+}
+startSound();
+
+let songUnlocked = false;
+["pointerdown", "pointerup", "touchend", "keydown"].forEach(name => addEventListener(name, () => {
+  startSound();
+  if (songUnlocked || celebrating) return; // after midnight the loop below plays it
+  songUnlocked = true;
+  song.muted = true; // silent warm-up so phones let it play at midnight
+  song.play().then(() => { if (!celebrating) song.pause(); song.muted = false; }).catch(() => songUnlocked = false);
+}));
+
+
+// ---------- Firework stickers around the greeting ----------
+[ // left, top, colour, delay
+  ["2%", "-28%", "#ff7ab6", 0],
+  ["84%", "-22%", "#7ad7ff", .7],
+  ["0%", "66%", "#b69cff", 1.3],
+  ["90%", "62%", "#ffd66b", 1.8]
+].forEach(([left, top, color, delay]) => {
+  let rays = "";
+  for (let i = 0; i < 12; i++) {
+    rays += `<g transform="rotate(${i * 30})"><path d="M0 -18V-40"/><circle cy="-48" r="2.5" fill="${color}" stroke="none"/></g>
+             <g transform="rotate(${i * 30 + 15})"><path d="M0 -12V-24"/></g>`;
+  }
+  $("greeting").insertAdjacentHTML("beforeend",
+    `<svg class="burst" viewBox="-55 -55 110 110" stroke="${color}" stroke-width="3" stroke-linecap="round"
+      style="left:${left};top:${top};animation-delay:${delay}s;filter:drop-shadow(0 0 6px ${color})">${rays}</svg>`);
+});
+
+// ---------- City skyline ----------
+const city = $("city");
+const cx = city.getContext("2d");
+let layers = [];
+let riseStart = 0;
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// far to near: hazy and small first, dark and tall last
+const DEPTHS = [
+  { color: "#1b1d42", min: .20, max: .42, w: [30, 60], glow: .45, delay: 0 },
+  { color: "#10112b", min: .14, max: .36, w: [45, 85], glow: .7,  delay: 700 },
+  { color: "#05060f", min: .07, max: .24, w: [60, 110], glow: 1,  delay: 1400 }
+];
+
+function buildCity() {
+  city.width = innerWidth;
+  city.height = innerHeight;
+  const scale = Math.min(1, Math.max(.55, innerWidth / 1100));
+  layers = DEPTHS.map(d => {
+    const list = [];
+    for (let x = -20; x < innerWidth;) {
+      const w = rand(d.w[0], d.w[1]) * scale;
+      const h = rand(d.min, d.max) * innerHeight;
+      const b = { x, w, h, windows: [], roof: Math.floor(rand(0, 4)) };
+      const gx = 10 * scale, gy = 13 * scale;
+      const cols = Math.floor((w - 8) / gx);
+      const left = (w - cols * gx) / 2 + gx * .25;
+      const busy = rand(.12, .5); // some buildings are more awake than others
+      for (let y = 10; y < h - 8; y += gy) {
+        const floorLit = Math.random() < .1; // a whole office floor left on
+        for (let c = 0; c < cols; c++) {
+          b.windows.push({
+            x: left + c * gx, y, w: gx * .45, h: gy * .5,
+            on: floorLit || Math.random() < busy,
+            color: Math.random() < .8 ? "255,205,120" : "180,215,255",
+            a: rand(.35, 1)
+          });
+        }
+      }
+      list.push(b);
+      x += w + rand(-6, 8);
+    }
+    return { ...d, list };
+  });
+}
+addEventListener("resize", buildCity);
+buildCity();
+
+function drawCity(time) {
+  cx.clearRect(0, 0, city.width, city.height);
+  if (!riseStart) return;
+
+  // warm light haze above the streets
+  const fade = Math.min((time - riseStart) / 4000, 1);
+  const haze = cx.createLinearGradient(0, city.height * .55, 0, city.height);
+  haze.addColorStop(0, "rgba(255,150,90,0)");
+  haze.addColorStop(1, `rgba(255,150,90,${.25 * fade})`);
+  cx.fillStyle = haze;
+  cx.fillRect(0, city.height * .55, city.width, city.height * .45);
+
+  for (const layer of layers) {
+    const p = Math.min(Math.max((time - riseStart - layer.delay) / 3500, 0), 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    for (const b of layer.list) {
+      const top = city.height - b.h * ease;
+      cx.fillStyle = layer.color;
+      cx.fillRect(b.x, top, b.w, b.h);
+      if (b.roof === 1) cx.fillRect(b.x + b.w * .2, top - 10, b.w * .6, 10);
+      if (b.roof === 2) cx.fillRect(b.x + b.w * .5 - 1, top - 26, 2, 26);
+      if (b.roof === 3) {
+        cx.fillRect(b.x + b.w * .15, top - 7, b.w * .7, 7);
+        cx.fillRect(b.x + b.w * .3, top - 15, b.w * .4, 8);
+      }
+      for (const win of b.windows) {
+        if (Math.random() < .00015) win.on = !win.on; // someone flips a switch
+        if (!win.on) continue;
+        cx.fillStyle = `rgba(${win.color},${win.a * layer.glow})`;
+        cx.fillRect(b.x + win.x, top + win.y, win.w, win.h);
+      }
+    }
+  }
+}
+
+// ---------- Floating hearts, petals and sparkles around the letter ----------
+const love = $("love"), lv = love.getContext("2d");
+function sizeLove() { love.width = innerWidth; love.height = innerHeight; }
+addEventListener("resize", sizeLove);
+sizeLove();
+
+// most stay near the sides so the words stay clear
+const side = () => Math.random() < .8 ? (Math.random() < .5 ? rand(0, .13) : rand(.87, 1)) : Math.random();
+const floaters = Array.from({ length: 54 }, (_, i) => ({
+  kind: i < 18 ? "heart" : i < 34 ? "petal" : "sparkle",
+  x: side(), y: Math.random(), size: rand(5, 13), speed: rand(.025, .06),
+  phase: rand(0, 6.3), hue: rand(332, 355)
+}));
+
+function drawLove(time) {
+  requestAnimationFrame(drawLove);
+  lv.clearRect(0, 0, love.width, love.height);
+  if (!document.body.classList.contains("reading")) return;
+  const t = time / 1000;
+  for (const f of floaters) {
+    // hearts float up, petals drift down, sparkles twinkle in place
+    const move = f.kind === "heart" ? -t * f.speed : f.kind === "petal" ? t * f.speed : 0;
+    const y = ((((f.y + move) % 1) + 1) % 1) * (love.height + 40) - 20;
+    const x = f.x * love.width + Math.sin(t * .8 + f.phase) * 14;
+    const s = f.size;
+    lv.save();
+    lv.translate(x, y);
+    if (f.kind === "heart") {
+      lv.rotate(Math.sin(t + f.phase) * .25);
+      lv.fillStyle = `hsla(${f.hue}, 100%, 70%, .75)`;
+      lv.shadowColor = `hsl(${f.hue}, 100%, 60%)`;
+      lv.shadowBlur = 12;
+      lv.beginPath();
+      lv.moveTo(0, s * .9);
+      lv.bezierCurveTo(-s * 1.5, -s * .2, -s * .7, -s * 1.2, 0, -s * .4);
+      lv.bezierCurveTo(s * .7, -s * 1.2, s * 1.5, -s * .2, 0, s * .9);
+      lv.fill();
+    } else if (f.kind === "petal") {
+      lv.rotate(t * .7 + f.phase);
+      lv.fillStyle = `hsla(${f.hue}, 80%, 68%, .6)`;
+      lv.beginPath();
+      lv.ellipse(0, 0, s * .85, s * .45 * (.4 + Math.abs(Math.sin(t + f.phase))), 0, 0, Math.PI * 2);
+      lv.fill();
+    } else {
+      lv.fillStyle = `rgba(255,236,190,${Math.max(0, Math.sin(t * 2 + f.phase))})`;
+      lv.beginPath();
+      lv.moveTo(0, -s);
+      lv.quadraticCurveTo(0, 0, s, 0);
+      lv.quadraticCurveTo(0, 0, 0, s);
+      lv.quadraticCurveTo(0, 0, -s, 0);
+      lv.quadraticCurveTo(0, 0, 0, -s);
+      lv.fill();
+    }
+    lv.restore();
+  }
+}
+requestAnimationFrame(drawLove);
+
+// Preview: double-click or double-tap to jump to the last 10 seconds
+addEventListener("dblclick", () => {
+  if (!celebrating) target = new Date(Date.now() + 10000);
+});
+
+// Without a song.mp3, a small Spotify player appears after the countdown
+setInterval(() => {
+  if (!celebrating || song.readyState > 0 || $("spotify")) return;
+  document.body.insertAdjacentHTML("beforeend",
+    `<iframe id="spotify" title="Last Day on Earth on Spotify" allow="autoplay; encrypted-media"
+      src="https://open.spotify.com/embed/track/4RQ8H9vTck7Ip01PwbXwtJ"
+      style="position:fixed;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);width:min(340px,92vw);height:80px;border:0;border-radius:12px"></iframe>`);
+}, 500);
+
+// ---------- Fireworks ----------
+const canvas = $("sky");
+const ctx = canvas.getContext("2d");
+let sparks = [];
+
+function resize() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+addEventListener("resize", resize);
+resize();
+
+let rockets = [];
+let flashes = [];
+let nextLaunch = 0;
+let shapeBag = [];
+const GRAVITY = .035, DRAG = .95;
+
+// Each shape returns points around (0,0), roughly within a radius of 1
+const around = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * Math.PI * 2, i));
+const SHAPES = {
+  heart: () => around(90, t => [
+    Math.pow(Math.sin(t), 3),
+    -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16
+  ]),
+  peony: () => Array.from({ length: 150 }, () => {
+    const a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random());
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  }),
+  rings: () => [...around(60, a => [Math.cos(a), Math.sin(a)]),
+                ...around(30, a => [Math.cos(a) * .5, Math.sin(a) * .5])],
+  flower: () => around(130, a => {
+    const r = .35 + .75 * Math.abs(Math.cos(a * 3));
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  }),
+  spiral: () => Array.from({ length: 100 }, (_, i) => {
+    const a = (i % 4) * Math.PI / 2 + (i / 100) * 4, r = .1 + i / 100;
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  }),
+  willow: () => Array.from({ length: 90 }, () => {
+    const a = rand(0, Math.PI * 2), r = rand(.5, 1);
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  })
+};
+
+// every shape shows once, in random order, before any repeats
+function nextShape() {
+  if (!shapeBag.length) shapeBag = Object.keys(SHAPES).sort(() => Math.random() - .5);
+  return shapeBag.pop();
+}
+
+function launch(shape = document.body.classList.contains("reading") && Math.random() < .5 ? "heart" : nextShape()) {
+  const x = rand(.12, .88) * canvas.width;
+  const end = rand(.12, .45) * canvas.height;
+  const height = canvas.height - end;
+  rockets.push({
+    x, y: canvas.height, end, shape,
+    vy: -Math.sqrt(2 * .12 * height) - 1, // slows down as it climbs
+    wobble: rand(0, 6),
+    hue: shape === "heart" ? rand(330, 355) : shape === "willow" ? 42 : rand(0, 360)
+  });
+}
+
+function explode({ x, y, hue, shape }) {
+  boomSound();
+  const size = rand(.8, 1.15) * Math.min(150, Math.max(80, canvas.width * .13));
+  const tilt = shape === "heart" ? rand(-.25, .25) : rand(0, 6.3);
+  const willow = shape === "willow";
+  const second = hue + rand(40, 160);
+  SHAPES[shape]().forEach(([px, py], i) => {
+    const vx = (px * Math.cos(tilt) - py * Math.sin(tilt)) * size * (1 - DRAG);
+    const vy = (px * Math.sin(tilt) + py * Math.cos(tilt)) * size * (1 - DRAG);
+    const twoTone = (shape === "peony" || shape === "flower" || shape === "spiral") && i % 3 === 0;
+    sparks.push({
+      x, y, vx, vy, hue: twoTone ? second : hue,
+      life: rand(.85, 1),
+      fade: willow ? .006 : .011,
+      gravity: willow ? GRAVITY * 1.3 : GRAVITY,
+      size: rand(1.4, 2.4)
+    });
+  });
+  flashes.push({ x, y, hue, r: size * 1.3, life: 1 });
+}
+
+function dot(x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function animate(time = performance.now()) {
+  drawCity(time);
+  // fade the last frame instead of clearing it, which leaves soft trails
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = "rgba(0,0,0,.22)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = "lighter";
+
+  if (celebrating && time > nextLaunch) {
+    launch();
+    if (Math.random() < .25) launch();
+    nextLaunch = time + rand(450, 1000);
+  }
+
+  rockets = rockets.filter(r => {
+    r.y += r.vy;
+    r.vy += .12;
+    r.x += Math.sin((r.wobble += .2)) * .6;
+    dot(r.x, r.y, 2.6, `hsl(${r.hue}, 100%, 85%)`);
+    for (let i = 0; i < 2; i++) // glitter falling off the tail
+      sparks.push({ x: r.x, y: r.y, vx: rand(-.5, .5), vy: rand(.5, 2), hue: 42,
+                    life: rand(.3, .6), fade: .03, gravity: .02, size: 1.2 });
+    if (r.y > r.end && r.vy < -1) return true;
+    explode(r);
+    return false;
+  });
+
+  flashes = flashes.filter(f => f.life > 0);
+  for (const f of flashes) {
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+    g.addColorStop(0, `hsla(${f.hue}, 100%, 75%, ${.3 * f.life})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+    f.life -= .08;
+  }
+
+  sparks = sparks.filter(p => p.life > 0);
+  for (const p of sparks) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= DRAG;
+    p.vy = p.vy * DRAG + p.gravity;
+    p.life -= p.fade;
+    const a = Math.max(p.life, 0);
+    const twinkle = a < .4 && Math.random() < .3 ? .2 : 1;
+    dot(p.x, p.y, p.size, `hsla(${p.hue}, 100%, ${60 + a * 20}%, ${a * twinkle})`);
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
